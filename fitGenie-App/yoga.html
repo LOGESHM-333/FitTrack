@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Yoga - FitGenie</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+        <h1>FitGenie</h1>
+        <nav>
+            <a href="dashboard.html">Dashboard</a>
+            <a href="workouts.html">Workouts</a>
+        </nav>
+    </header>
+
+    <div class="page-header" style="padding: 20px 40px; margin-bottom: 0;">
+        <div class="page-title">
+            <h1>Yoga Practices 🧘‍♀️</h1>
+            <p>Select from 100 different yoga variations with visual guides.</p>
+        </div>
+        <div class="category-filters" style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn-primary" onclick="filterYoga('All')">All</button>
+            <button class="btn-glass" onclick="filterYoga('Beginner')">Beginner</button>
+            <button class="btn-glass" onclick="filterYoga('Intermediate')">Intermediate</button>
+            <button class="btn-glass" onclick="filterYoga('Advanced')">Advanced</button>
+        </div>
+    </div>
+
+    <section class="dashboard video-grid" id="yoga-container" style="padding: 0 40px;">
+        <!-- Yoga items will be generated here -->
+    </section>
+
+    <script src="js/yoga-data.js"></script>
+    <script>
+        const container = document.getElementById('yoga-container');
+
+        function renderYoga(posesToRender) {
+            container.innerHTML = '';
+            posesToRender.forEach(pose => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.style.padding = '0';
+                card.style.overflow = 'hidden';
+                card.style.cursor = 'pointer';
+                card.onclick = () => alert(`Opening detailed view for ${pose.name}`);
+
+                card.innerHTML = `
+                    <div class="ai-video-container" style="height: 180px; position: relative;">
+                        <img src="${pose.image}" alt="${pose.name}" style="width: 100%; height: 100%; object-fit: cover;">
+                        <div class="ai-overlay scanning" style="pointer-events: none;">Level: ${pose.level}</div>
+                    </div>
+                    <div style="padding: 15px; background: var(--bg-panel);">
+                        <h3 style="margin-top: 0; font-size: 16px;">${pose.name}</h3>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-top: 5px;">${pose.description}</p>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function filterYoga(level) {
+            document.querySelectorAll('.category-filters button').forEach(btn => {
+                if (btn.innerText === level) {
+                    btn.className = 'btn-primary';
+                } else {
+                    btn.className = 'btn-glass';
+                }
+            });
+
+            if (level === 'All') {
+                renderYoga(yogaPoses);
+            } else {
+                const filtered = yogaPoses.filter(p => p.level === level);
+                renderYoga(filtered);
+            }
+        }
+
+        // Initial render
+        renderYoga(yogaPoses);
+    </script>
+
+</body>
+
+</html>

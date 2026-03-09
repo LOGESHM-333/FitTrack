@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Nutrition Detector - FitTrack</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span>FitTrack</span> ⚡
+            </div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="workouts.html"><i class="fas fa-dumbbell"></i> Workouts</a></li>
+                <li><a href="progress.html"><i class="fas fa-chart-line"></i> Progress</a></li>
+                <li><a href="bmi.html"><i class="fas fa-weight"></i> BMI Tracker</a></li>
+                <li><a href="nutrition.html" class="active"><i class="fas fa-apple-alt"></i> Nutrition</a></li>
+                <li><a href="assistant.html"><i class="fas fa-robot"></i> AI Coach</a></li>
+            </ul>
+            <a href="login.html" class="logout-link"><i class="fas fa-sign-out-alt" style="margin-right: 8px;"></i>
+                Logout</a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Nutrition Detector 🥑</h1>
+                    <p>Search for healthy foods to view their nutritional breakdown instantly.</p>
+                </div>
+            </div>
+
+            <div class="form-container" style="max-width: 600px;">
+                <div style="display: flex; gap: 15px;">
+                    <input type="text" id="foodSearch" placeholder="E.g., Chicken Breast, Apple, Rice..."
+                        onkeyup="if(event.key === 'Enter') detectNutrition()">
+                    <button class="btn-primary" onclick="detectNutrition()"><i class="fas fa-search"></i>
+                        Detect</button>
+                </div>
+
+                <div id="errorMsg" style="color: #ef4444; margin-top: 15px; display: none;"></div>
+
+                <div id="nutritionResult" class="nutrition-card" style="display: none;">
+                    <h2 id="foodName" style="margin-bottom: 25px; font-size: 28px; text-transform: capitalize;"></h2>
+
+                    <div class="nutrition-visual">
+                        <div class="inner">
+                            <span
+                                style="font-size: 14px; color: var(--text-muted); text-transform: uppercase;">Calories</span>
+                            <span id="caloriesValue" style="font-size: 32px; font-weight: 800; color: white;"></span>
+                        </div>
+                    </div>
+
+                    <div class="macro-grid">
+                        <div class="macro-item">
+                            <span>Protein</span>
+                            <span style="color: #3b82f6;" id="proteinValue"></span>
+                        </div>
+                        <div class="macro-item">
+                            <span>Carbs</span>
+                            <span style="color: #10b981;" id="carbsValue"></span>
+                        </div>
+                        <div class="macro-item">
+                            <span>Fats</span>
+                            <span style="color: #f59e0b;" id="fatsValue"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/nutrition.js"></script>
+
+</body>
+
+</html>

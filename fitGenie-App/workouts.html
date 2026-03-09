@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Workouts Hub - FitTrack</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <span>FitGenie</span> ⚡
+            </div>
+            <ul class="sidebar-nav">
+                <li><a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="workouts.html" class="active"><i class="fas fa-dumbbell"></i> Workouts</a></li>
+                <li><a href="progress.html"><i class="fas fa-chart-line"></i> Progress</a></li>
+                <li><a href="bmi.html"><i class="fas fa-weight"></i> BMI Tracker</a></li>
+                <li><a href="nutrition.html"><i class="fas fa-apple-alt"></i> Nutrition</a></li>
+                <li><a href="assistant.html"><i class="fas fa-robot"></i> AI Coach</a></li>
+            </ul>
+            <a href="login.html" class="logout-link"><i class="fas fa-sign-out-alt" style="margin-right: 8px;"></i>
+                Logout</a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Workouts Hub 🏃‍♂️</h1>
+                    <p>Choose your training style for today.</p>
+                </div>
+            </div>
+
+            <div class="grid-container">
+                <div class="dashboard-card" onclick="location.href='gym.html'"
+                    style="align-items: center; text-align: center;">
+                    <div class="card-icon icon-blue"
+                        style="background: transparent; font-size: 40px; margin-bottom: 10px;">🏋️</div>
+                    <h3>Gym Training</h3>
+                    <p>Weight lifting sessions</p>
+                </div>
+                <div class="dashboard-card" onclick="location.href='home-workout.html'"
+                    style="align-items: center; text-align: center;">
+                    <div class="card-icon icon-green"
+                        style="background: transparent; font-size: 40px; margin-bottom: 10px;">🏠</div>
+                    <h3>Home Workout</h3>
+                    <p>Bodyweight exercises</p>
+                </div>
+                <div class="dashboard-card" onclick="location.href='yoga.html'"
+                    style="align-items: center; text-align: center;">
+                    <div class="card-icon icon-purple"
+                        style="background: transparent; font-size: 40px; margin-bottom: 10px;">🧘</div>
+                    <h3>Yoga</h3>
+                    <p>Flexibility & Mindfulness</p>
+                </div>
+                <div class="dashboard-card" onclick="location.href='muscle-detector.html'"
+                    style="align-items: center; text-align: center;">
+                    <div class="card-icon icon-orange"
+                        style="background: transparent; font-size: 40px; margin-bottom: 10px;">🤖</div>
+                    <h3>AI Muscle Detector</h3>
+                    <p>3D Pose & Exercise Tracking</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+</body>
+
+</html>
