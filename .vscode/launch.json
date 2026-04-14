@@ -1,0 +1,20 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "FitGenieBackendApplication",
+            "request": "launch",
+            "mainClass": "FitGenieBackendApplication",
+            "projectName": "backend"
+        },
+        {
+            "type": "java",
+            "name": "Run FitGenieBackendApplication",
+            "request": "launch",
+            "mainClass": "com.fitgenie.backend.FitGenieBackendApplication",
+            "projectName": "backend",
+            "cwd": "${workspaceFolder}/fitGenie-App/backend/backend"
+        }
+    ]
+}

@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:9090/api";
+const API_BASE = "http://10.253.32.218:9090/api";
 
 async function loadBMI() {
   try {
@@ -16,7 +16,7 @@ async function loadBMI() {
 }
 
 window.onload = loadBMI;
-const API_BASE = "http://localhost:9090/api";
+const API_BASE = "http://10.253.32.218:9090/api";
 
 async function loadBMIHistory() {
 

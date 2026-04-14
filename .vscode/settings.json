@@ -1,0 +1,12 @@
+{
+    "java.project.sourcePaths": [
+        "fitGenie-App/backend/backend/src/main/java"
+    ],
+    "java.project.importOrder": [
+        "java",
+        "javax",
+        "org",
+        "com"
+    ],
+    "java.compile.nullAnalysis.mode": "automatic"
+}

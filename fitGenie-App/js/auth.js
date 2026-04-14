@@ -1,12 +1,58 @@
 // Global Constants
-const BACKEND_API_BASE = "http://localhost:9090/api";
-const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID"; // User to replace this with real key
+const BACKEND_API_BASE = "http://10.205.203.218:9090/api";
+const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID";
+
+// Global Theme Logic
+function applyTheme() {
+    const savedTheme = localStorage.getItem("selectedTheme") || "default";
+    if (savedTheme !== "default") {
+        document.body.className = `theme-${savedTheme}`;
+    } else {
+        document.body.className = "";
+    }
+}
+applyTheme();
+
+// PWA Service Worker Registration
+let deferredPrompt;
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js')
+            .then(reg => console.log('SW Registered', reg))
+            .catch(err => console.log('SW Registration Failed', err));
+    });
+}
+
+// Handle PWA Installation for Maximum Portability
+window.addEventListener('beforeinstallprompt', (e) => {
+    // Prevent the mini-infobar from appearing on mobile
+    e.preventDefault();
+    // Stash the event so it can be triggered later.
+    deferredPrompt = e;
+    // Update UI notify the user they can install the PWA
+    const installBanner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+    
+    if (installBanner) {
+        installBanner.style.display = 'flex';
+        
+        installBtn.addEventListener('click', async () => {
+            // Hide the app provided install promotion
+            installBanner.style.display = 'none';
+            // Show the install prompt
+            deferredPrompt.prompt();
+            // Wait for the user to respond to the prompt
+            const { outcome } = await deferredPrompt.userChoice;
+            console.log(`User response to the install prompt: ${outcome}`);
+            // We've used the prompt, and can't use it again until next beforeinstallprompt event.
+            deferredPrompt = null;
+        });
+    }
+});
 
 // Initialize Google Identity Services
 window.onload = function () {
     const btnContainer = document.getElementById("googleBtnContainer");
-    const mockBtn = document.getElementById("mockGoogleBtn");
-
     if (btnContainer && GOOGLE_CLIENT_ID !== "YOUR_GOOGLE_CLIENT_ID") {
         google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
@@ -16,32 +62,21 @@ window.onload = function () {
             btnContainer,
             { theme: "outline", size: "large", text: "continue_with" }
         );
-        // Hide fallback since real one rendered
-        if (mockBtn) mockBtn.style.display = "none";
     }
 };
 
-// Handle Real Google JWT Credential Response
 window.handleCredentialResponse = async function (response) {
-    // Decode JWT token
     const base64Url = response.credential.split('.')[1];
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(atob(base64).split('').map(function (c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-
-    const responsePayload = JSON.parse(jsonPayload);
-
-    const googleUser = {
+    const responsePayload = JSON.parse(decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+    
+    await loginToBackend({
         name: responsePayload.name,
         email: responsePayload.email,
         photoUrl: responsePayload.picture
-    };
-
-    await loginToBackend(googleUser);
+    });
 };
 
-// Main Backend Connectivity Function
 async function loginToBackend(userData) {
     try {
         const res = await fetch(`${BACKEND_API_BASE}/users/google-login`, {
@@ -49,7 +84,6 @@ async function loginToBackend(userData) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(userData)
         });
-
         if (res.ok) {
             const dbUser = await res.json();
             localStorage.setItem("loggedIn", "true");
@@ -60,123 +94,98 @@ async function loginToBackend(userData) {
                 photoURL: dbUser.photoUrl || userData.photoUrl
             }));
             window.location.href = "dashboard.html";
-        } else {
-            alert("Failed to authenticate with backend database.");
         }
-    } catch (err) {
-        console.error("Backend login error:", err);
-        alert("Could not connect to backend server at " + BACKEND_API_BASE + "\nMake sure your Spring Boot server is running!");
-    }
+    } catch (err) { console.error(err); }
 }
 
-// Classic Login via Spring Boot Backend
 window.loginUser = async function () {
     const email = document.getElementById("email")?.value;
     const password = document.getElementById("password")?.value;
-
-    if (!email || !password) {
-        alert("Please enter email and password.");
-        return;
-    }
-
     try {
         const res = await fetch(`${BACKEND_API_BASE}/users/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email, password })
         });
-
-        const statusText = await res.text();
-
-        if (res.ok && statusText === "Login success") {
+        if (res.ok && await res.text() === "Login success") {
             localStorage.setItem("loggedIn", "true");
-            localStorage.setItem("fitGenieUser", JSON.stringify({
-                displayName: "FitGenie User",
-                email: email
-            }));
+            localStorage.setItem("fitGenieUser", JSON.stringify({ displayName: "Athlete", email }));
             window.location.href = "dashboard.html";
-        } else {
-            alert(statusText); // e.g., "User not found" or "Invalid password"
         }
-    } catch (err) {
-        console.error("Login Error:", err);
-        alert("Could not connect to backend server at " + BACKEND_API_BASE);
-    }
+    } catch (err) { console.error(err); }
 };
 
-// Classic Registration via Spring Boot Backend
-window.registerUser = async function () {
-    // In our UI, register has a "Full Name" input before the email, but no ID.
-    // Let's grab inputs by type if possible, or assume it's basic.
-    const inputs = document.querySelectorAll('.form-container input');
-    let name = "New User";
-    let email = "";
-    let password = "";
-
-    if (inputs.length >= 3) {
-        name = inputs[0].value;
-        email = inputs[1].value;
-        password = inputs[2].value;
-    } else {
-        email = document.getElementById("email")?.value;
-        password = document.getElementById("password")?.value;
-    }
-
-    if (!email || !password || !name) {
-        alert("Please fill in all registration fields.");
-        return;
-    }
-
-    try {
-        const res = await fetch(`${BACKEND_API_BASE}/users/register`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, email, password, gender: "Not Specified", age: 0 })
-        });
-
-        const statusText = await res.text();
-
-        if (res.ok && statusText === "User registered successfully") {
-            // Auto login after successful registration
-            localStorage.setItem("loggedIn", "true");
-            localStorage.setItem("fitGenieUser", JSON.stringify({
-                displayName: name,
-                email: email
-            }));
-            window.location.href = "dashboard.html";
-        } else {
-            alert(statusText); // e.g., "Email already exists"
-        }
-    } catch (err) {
-        console.error("Registration Error:", err);
-        alert("Could not connect to backend server at " + BACKEND_API_BASE);
-    }
-};
-
-// Global Logout Function
-window.logoutUser = function (event) {
-    if (event) event.preventDefault();
+window.logoutUser = function (e) {
+    if (e) e.preventDefault();
     localStorage.removeItem("loggedIn");
     localStorage.removeItem("fitGenieUser");
     window.location.href = "login.html";
 };
 
-// Simple Mock Auth State Listener (Checks local storage instead of Firebase)
-function checkAuthState() {
-    const isLoggedIn = localStorage.getItem("loggedIn") === "true";
-    const currentPath = window.location.pathname;
+window.toggleDropdown = function() {
+    const dropdown = document.getElementById("profileDropdown");
+    if (dropdown) dropdown.classList.toggle("show");
+};
 
-    if (isLoggedIn) {
-        // Redirect away from login/register if already logged in
-        if (currentPath.includes("login.html") || currentPath.includes("register.html")) {
-            window.location.href = "dashboard.html";
-        }
-    } else {
-        // Clear just in case
-        localStorage.removeItem("loggedIn");
-        localStorage.removeItem("fitGenieUser");
+// Mobile Navigation Toggle
+window.toggleSidebar = function(event) {
+    if (event) event.stopPropagation();
+    const sidebar = document.querySelector(".sidebar");
+    if (sidebar) sidebar.classList.toggle("active");
+};
+
+// Initialize listeners on DOM load
+document.addEventListener('DOMContentLoaded', () => {
+    checkAuthState();
+    updateHeaderUI();
+    applyTheme();
+
+    // Attach click listener directly to hamburger button for better reliability
+    const hamburger = document.querySelector(".hamburger-btn");
+    if (hamburger) {
+        hamburger.addEventListener('click', (e) => {
+            toggleSidebar(e);
+        });
+    }
+});
+
+function updateHeaderUI() {
+    const userJson = localStorage.getItem("fitGenieUser");
+    if (userJson) {
+        const user = JSON.parse(userJson);
+        const nameEl = document.getElementById("userName");
+        const avEl = document.getElementById("avatarTrigger");
+        if (nameEl) nameEl.innerText = user.displayName || "Athlete";
+        if (avEl && user.displayName) avEl.innerText = user.displayName[0].toUpperCase();
     }
 }
 
-// Run auth check on load
-document.addEventListener('DOMContentLoaded', checkAuthState);
+function checkAuthState() {
+    const isLoggedIn = localStorage.getItem("loggedIn") === "true";
+    const page = window.location.pathname.split("/").pop() || "index.html";
+    const publicPages = ["login.html", "register.html", "index.html", ""];
+    if (isLoggedIn && (page === "login.html" || page === "register.html")) {
+        window.location.href = "dashboard.html";
+    } else if (!isLoggedIn && !publicPages.includes(page)) {
+        window.location.href = "login.html";
+    }
+}
+
+window.onclick = function(e) {
+    // Dropdown handling
+    if (!e.target.closest('.avatar')) {
+        const dropdown = document.getElementById("profileDropdown");
+        if (dropdown) dropdown.classList.remove('show');
+    }
+    
+    // Sidebar outside-click handling
+    const sidebar = document.querySelector(".sidebar");
+    const hamburger = document.querySelector(".hamburger-btn");
+    
+    if (sidebar && sidebar.classList.contains("active")) {
+        // If click is NOT inside sidebar AND NOT on the hamburger button
+        if (!sidebar.contains(e.target) && !hamburger.contains(e.target)) {
+            sidebar.classList.remove("active");
+        }
+    }
+};

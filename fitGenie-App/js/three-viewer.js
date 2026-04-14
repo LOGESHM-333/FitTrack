@@ -2,71 +2,119 @@ class ThreeViewer {
     constructor(containerId) {
         this.container = document.getElementById(containerId);
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x222222);
+        this.scene.background = null; // Transparent for cyberpunk look
 
         this.camera = new THREE.PerspectiveCamera(45, this.container.clientWidth / this.container.clientHeight, 0.1, 100);
-        this.camera.position.set(0, 1.5, 4);
+        this.camera.position.set(0, 1.2, 3.5);
 
-        this.renderer = new THREE.WebGLRenderer({ antialias: true });
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+        this.renderer.setPixelRatio(window.devicePixelRatio);
         this.container.appendChild(this.renderer.domElement);
 
         this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
-        this.controls.target.set(0, 1, 0);
         this.controls.enableDamping = true;
-        this.controls.update();
+        this.controls.enablePan = false;
+        this.controls.minDistance = 2;
+        this.controls.maxDistance = 6;
+        this.controls.target.set(0, 1, 0);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        const ambientLight = new THREE.AmbientLight(0x3b82f6, 1.5);
         this.scene.add(ambientLight);
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.6);
-        directionalLight.position.set(2, 2, 2);
-        this.scene.add(directionalLight);
+        const pointLight = new THREE.PointLight(0x3b82f6, 2);
+        pointLight.position.set(5, 5, 5);
+        this.scene.add(pointLight);
 
-        this.muscles = {};
-        this.createRobotModel();
+        const redLight = new THREE.PointLight(0xff0000, 1);
+        redLight.position.set(-5, 2, -2);
+        this.scene.add(redLight);
+
+        this.nodes = {};
+        this.highlightedMeshes = [];
+        this.loadModel();
 
         window.addEventListener('resize', this.onWindowResize.bind(this));
         this.animate();
     }
 
-    createRobotModel() {
-        // Create basic shape
-        const material = new THREE.MeshStandardMaterial({ color: 0x888888 });
+    loadModel() {
+        const loader = new THREE.GLTFLoader();
+        loader.load('https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/man/model.gltf', (gltf) => {
+            const model = gltf.scene;
+            model.scale.set(1.5, 1.5, 1.5);
+            model.position.set(0, 0, 0);
+            this.scene.add(model);
 
-        const addPart = (name, geo, pos) => {
-            const mesh = new THREE.Mesh(geo, material.clone());
-            mesh.position.set(pos[0], pos[1], pos[2]);
-            this.scene.add(mesh);
-            this.muscles[name.toLowerCase()] = mesh;
-        };
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    this.nodes[child.name.toLowerCase()] = child;
+                    child.material = this.createHolographicMaterial(false);
+                }
+            });
 
-        // Torso / Chest / Lats
-        addPart('chest', new THREE.BoxGeometry(0.8, 0.6, 0.4), [0, 1.5, 0]);
-        // Glutes
-        addPart('glutes', new THREE.BoxGeometry(0.8, 0.4, 0.4), [0, 1.0, 0]);
-        // Legs (Quads / Hamstrings)
-        addPart('quadriceps', new THREE.CylinderGeometry(0.15, 0.15, 0.8), [-0.2, 0.4, 0]);
-        addPart('hamstrings', new THREE.CylinderGeometry(0.15, 0.15, 0.8), [0.2, 0.4, 0]);
-        // Arms (Biceps / Triceps)
-        addPart('biceps', new THREE.CylinderGeometry(0.1, 0.1, 0.6), [-0.5, 1.5, 0]);
-        addPart('triceps', new THREE.CylinderGeometry(0.1, 0.1, 0.6), [0.5, 1.5, 0]);
-        // Lats can be represented by scaling torso or a separate part
-        addPart('lats', new THREE.BoxGeometry(0.9, 0.5, 0.3), [0, 1.4, -0.05]);
+            this.createHologramParticles(model);
+        });
     }
 
-    highlightMuscles(muscleNames) {
-        // Reset all
-        Object.values(this.muscles).forEach(mesh => {
-            mesh.material.color.setHex(0x888888);
+    createHolographicMaterial(isHighlighted) {
+        return new THREE.MeshStandardMaterial({
+            color: isHighlighted ? 0xff3333 : 0x3b82f6,
+            emissive: isHighlighted ? 0xff0000 : 0x1e3a8a,
+            emissiveIntensity: isHighlighted ? 5 : 0.5,
+            metalness: 1,
+            roughness: 0,
+            transparent: true,
+            opacity: isHighlighted ? 0.9 : 0.15,
+            wireframe: !isHighlighted
+        });
+    }
+
+    createHologramParticles(model) {
+        const positions = [];
+        model.traverse((child) => {
+            if (child.isMesh && child.geometry) {
+                const attr = child.geometry.attributes.position;
+                const matrix = child.matrixWorld;
+                const tempVec = new THREE.Vector3();
+
+                for (let i = 0; i < attr.count; i += 8) { // Performance optimized downsampling
+                    tempVec.set(attr.getX(i), attr.getY(i), attr.getZ(i));
+                    tempVec.applyMatrix4(matrix);
+                    positions.push(tempVec.x, tempVec.y, tempVec.z);
+                }
+            }
         });
 
-        // Highlight active
-        muscleNames.forEach(name => {
-            const part = this.muscles[name.toLowerCase()];
-            if (part) {
-                part.material.color.setHex(0xff0000); // Red for active
-            }
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        const material = new THREE.PointsMaterial({
+            color: 0x3b82f6,
+            size: 0.015,
+            transparent: true,
+            opacity: 0.4,
+            sizeAttenuation: true
+        });
+
+        const points = new THREE.Points(geometry, material);
+        this.scene.add(points);
+    }
+
+    highlightMuscles(muscleGroup) {
+        const muscles = muscleGroup.toLowerCase().split(/[,\s&/]+/).map(m => m.trim());
+
+        // Reset previous
+        Object.values(this.nodes).forEach(mesh => {
+            mesh.material = this.createHolographicMaterial(false);
+        });
+
+        // Highlight new
+        muscles.forEach(m => {
+            Object.keys(this.nodes).forEach(key => {
+                if (key.includes(m) || m.includes(key)) {
+                    this.nodes[key].material = this.createHolographicMaterial(true);
+                }
+            });
         });
     }
 

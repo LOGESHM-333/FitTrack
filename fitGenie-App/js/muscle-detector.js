@@ -14,19 +14,38 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initialize 3D Viewer
     const threeViewer = new ThreeViewer('three-canvas-container');
 
+    const fallbackExercises = {
+        "Squat": ["Quads", "Glutes", "Hamstrings"],
+        "Push-up": ["Chest", "Triceps", "Shoulders"],
+        "Pull-up": ["Lats", "Biceps", "Back"],
+        "Bicep Curl": ["Biceps"]
+    };
+
     // Fetch master data
-    fetch('http://localhost:8080/api/workouts/exercises')
+    fetch('http://10.253.32.218:9090/api/workouts/exercises')
         .then(res => res.json())
         .then(data => {
-            data.forEach(ex => {
-                exercisesMap[ex.name] = {
-                    id: ex.id,
-                    muscles: ex.targetMuscles.map(m => m.name)
-                };
-            });
+            if (data && data.length > 0) {
+                data.forEach(ex => {
+                    exercisesMap[ex.name] = {
+                        id: ex.id,
+                        muscles: ex.targetMuscles.map(m => m.name)
+                    };
+                });
+            } else {
+                // Use fallback if data is empty
+                Object.entries(fallbackExercises).forEach(([name, muscles]) => {
+                    exercisesMap[name] = { id: null, muscles: muscles };
+                });
+            }
             console.log("Loaded exercises", exercisesMap);
         })
-        .catch(err => console.error("Could not fetch exercises. Is backend running?", err));
+        .catch(err => {
+            console.warn("Could not fetch exercises, using fallback mapping.", err);
+            Object.entries(fallbackExercises).forEach(([name, muscles]) => {
+                exercisesMap[name] = { id: null, muscles: muscles };
+            });
+        });
 
     const onExerciseDetected = (name, confidence) => {
         if (confidence < 0.6) return; // threshold
@@ -47,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 lastEventTime = now;
                 lastDetected = name;
 
-                fetch('http://localhost:8080/api/workouts/detection', {
+                fetch('http://10.253.32.218:9090/api/workouts/detection', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -80,9 +99,13 @@ document.addEventListener('DOMContentLoaded', () => {
     startBtn.addEventListener('click', () => {
         if (startBtn.innerText === "Start Detection") {
             startBtn.innerText = "Starting...";
+            
+            // Get user from local storage
+            const userJson = localStorage.getItem('fitGenieUser');
+            const userEmail = userJson ? JSON.parse(userJson).email : null;
 
             // Start session in backend
-            fetch('http://localhost:8080/api/workouts/session', {
+            fetch(`http://10.253.32.218:9090/api/workouts/session${userEmail ? '?userId=' + encodeURIComponent(userEmail) : ''}`, {
                 method: 'POST'
             })
                 .then(res => res.json())
@@ -90,15 +113,23 @@ document.addEventListener('DOMContentLoaded', () => {
                     sessionId = data.sessionId;
                     sessionActive = true;
                     detector.start();
-                    startBtn.innerText = "Running";
-                    startBtn.classList.add('bg-success');
+                    
+                    // UI Effects
+                    startBtn.innerText = "Stop Session";
+                    startBtn.classList.add('bg-danger');
+                    document.getElementById('scanner-line').style.display = 'block';
+                    document.getElementById('scanning-indicator').style.display = 'flex';
                 })
                 .catch(err => {
                     console.error("Backend not reachable. Running locally without saves.", err);
                     sessionActive = false;
                     detector.start();
                     startBtn.innerText = "Running (Local)";
+                    document.getElementById('scanner-line').style.display = 'block';
                 });
+        } else {
+            // Stop logic
+            location.reload(); // Simple reset for demo
         }
     });
 });

@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:9090/api";
+const API_BASE = "http://10.253.32.218:9090/api";
 
 function calculateBMI() {
 

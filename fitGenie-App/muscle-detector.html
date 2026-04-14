@@ -103,7 +103,7 @@
         <!-- Sidebar -->
         <aside class="sidebar">
             <div class="brand">
-                <span>FitGenie</span> ⚡
+                <span>FitTrack</span> ⚡
             </div>
             <ul class="sidebar-nav">
                 <li><a href="dashboard.html"><i class="fas fa-home"></i> Dashboard</a></li>
@@ -113,7 +113,7 @@
                 <li><a href="nutrition.html"><i class="fas fa-apple-alt"></i> Nutrition</a></li>
                 <li><a href="assistant.html"><i class="fas fa-robot"></i> AI Coach</a></li>
             </ul>
-            <a href="login.html" class="logout-link"><i class="fas fa-sign-out-alt" style="margin-right: 8px;"></i>
+            <a href="#" class="logout-link" onclick="logoutUser(); return false;"><i class="fas fa-sign-out-alt" style="margin-right: 8px;"></i>
                 Logout</a>
         </aside>
 
@@ -135,15 +135,21 @@
                     <div id="webcam-container">
                         <video id="webcam-video" autoplay playsinline></video>
                         <canvas id="output_canvas"></canvas>
+                        <div id="scanner-line" class="ai-scanner-line" style="display: none;"></div>
+                        <div id="scanning-indicator" class="ai-overlay scanning" style="display: none; top: 10px; left: 10px;">
+                            <i class="fas fa-microchip"></i> Analyzing Pose...
+                        </div>
                     </div>
 
-                    <div class="status-box">
-                        <div class="status-label">Detected Exercise</div>
-                        <div class="status-value" id="exercise-name">-</div>
-                    </div>
-                    <div class="status-box">
-                        <div class="status-label">Confidence</div>
-                        <div class="status-value" id="exercise-confidence">0%</div>
+                    <div style="display: flex; gap: 15px; width: 100%;">
+                        <div class="status-box">
+                            <div class="status-label">Exercise</div>
+                            <div class="status-value" id="exercise-name">-</div>
+                        </div>
+                        <div class="status-box">
+                            <div class="status-label">Confidence</div>
+                            <div class="status-value" id="exercise-confidence">0%</div>
+                        </div>
                     </div>
                 </div>
 
@@ -171,8 +177,10 @@
     <!-- Three.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 
     <!-- App Scripts -->
+    <script src="js/auth.js"></script>
     <script src="js/three-viewer.js"></script>
     <script src="js/mediapipe-pose.js"></script>
     <script src="js/muscle-detector.js"></script>
